@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Builder</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas for High-Res PNG Download -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Inter for UI, Lora/Merriweather & Great Vibes for Classic Resume Look -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* Base UI Font */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* Exact A4 Sheet Styling */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      height: 297mm;
+      background: #ffffff;
+      font-family: 'Lora', Georgia, 'Times New Roman', serif;
+      color: #111827;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      padding: 11mm 13mm 10mm 13mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Dark Navy Section Pill Banner */
+    .resume-banner {
+      background-color: #0d2b4e;
+      color: #ffffff;
+      border-radius: 9999px;
+      padding: 4.5px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: 0.2px;
+      margin-bottom: 6px;
+    }
+
+    .resume-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Experience Sub-header Gradient Bar */
+    .exp-subheader {
+      background: linear-gradient(90deg, #d7e3f1 0%, #ebf2f9 75%, #ffffff 100%);
+      padding: 3.5px 10px;
+      font-weight: 700;
+      font-size: 12.2px;
+      color: #0f172a;
+      border-radius: 3px;
+      margin-bottom: 4px;
+    }
+
+    /* Custom Bullet Lists inside A4 */
+    .resume-list {
+      list-style-type: disc;
+      padding-left: 22px;
+      margin: 0;
+      font-size: 11.4px;
+      line-height: 1.38;
+      color: #111827;
+    }
+
+    .resume-list li {
+      margin-bottom: 1.5px;
+    }
+
+    /* Signature Cursive Font */
+    .signature-font {
+      font-family: 'Great Vibes', cursive;
+      font-size: 26px;
+      line-height: 1;
+      color: #0f172a;
+    }
+
+    /* Scrollbar styling for editor panel */
+    .editor-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .editor-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .editor-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    /* Responsive Scaling Wrapper for Preview on smaller screens */
+    .preview-stage {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px;
+      transform-origin: top center;
+    }
+
+    /* Toggle Switch Styling */
+    .section-toggle {
+      appearance: none;
+      width: 32px;
+      height: 18px;
+      background: #cbd5e1;
+      border-radius: 9999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .section-toggle:checked {
+      background: #0d2b4e;
+    }
+    .section-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .section-toggle:checked::after {
+      transform: translateX(14px);
+    }
+
+    /* Print Media Query for Crisp Single-Page A4 PDF */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .preview-wrapper {
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+      }
+      .preview-stage {
+        padding: 0 !important;
+        margin: 0 !important;
+        transform: none !important;
+      }
+      #a4-canvas {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+  <!-- Top Navigation / Action Toolbar -->
+  <header class="no-print bg-[#0d2b4e] text-white px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3 z-20 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <div class="bg-white/15 p-2 rounded-lg">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="font-bold text-base sm:text-lg leading-tight">Resume Builder</h1>
+          <span class="px-2 py-0.5 text-[11px] font-medium bg-white/15 text-amber-200 border border-white/20 rounded-full tracking-wide">
+            Developed by Kaushik
+          </span>
+        </div>
+        <p class="text-xs text-blue-200 hidden sm:block">Edit details on the left • Live A4 Preview on the right</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Clear All Button -->
+      <button onclick="clearFormBlank()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white rounded-lg transition flex items-center gap-1.5" title="Clear all fields to blank">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+        <span>Clear All</span>
+      </button>
+
+      <button id="btn-zoom-toggle" onclick="toggleZoomMode()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white rounded-lg transition flex items-center gap-1.5" title="Toggle Fit-to-Screen vs 100% Zoom">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+        <span id="zoom-btn-label">Zoom: Fit</span>
+      </button>
+
+      <!-- Download PNG -->
+      <button id="btn-download-png" onclick="downloadAsPNG()" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg shadow transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+        <span>Download PNG</span>
+      </button>
+
+      <!-- Print / Save PDF -->
+      <button onclick="window.print()" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold bg-amber-400 hover:bg-amber-500 text-slate-900 rounded-lg shadow transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+        <span>Print / PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 transition-all">
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <!-- Main Workspace Side-by-Side Split View (Always visible side-by-side) -->
+  <main class="flex-1 flex flex-row overflow-hidden">
+
+    <!-- LEFT PANEL: Interactive Editor Form -->
+    <section id="editor-panel" class="no-print w-[340px] sm:w-[390px] lg:w-[430px] bg-white border-r border-slate-200 overflow-y-auto editor-scroll p-3.5 sm:p-4 space-y-3.5 shrink-0">
+
+      <!-- Hidden Sections Quick-Restore Bar -->
+      <div id="hidden-sections-bar" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+        <div class="text-[11px] font-semibold text-amber-900 flex items-center justify-between">
+          <span>Removed / Hidden Sections (Click to Restore):</span>
+          <button type="button" onclick="restoreAllSections()" class="underline text-amber-700 hover:text-amber-950">Restore All</button>
+        </div>
+        <div id="hidden-pills-container" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- 1. Photo & Header Contact Info -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>1. Photo & Header Contact Details</span>
+          <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+        <div class="p-3.5 space-y-3 text-sm">
+          <!-- Photo Upload, Remove & Adjustments -->
+          <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <span class="text-xs font-semibold text-slate-700">Show Photo Box on Resume</span>
+              <input type="checkbox" id="chk-showPhoto" checked onchange="toggleVisibility('showPhoto', this.checked)" class="section-toggle" />
+            </div>
+
+            <div id="photo-controls-body" class="flex items-start gap-3">
+              <img id="thumb-preview" src="" alt="Preview" class="w-16 h-20 object-cover rounded border border-slate-300 bg-slate-100 shrink-0" />
+              <div class="flex-1 space-y-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <label class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0d2b4e] text-white hover:bg-blue-900 cursor-pointer transition">
+                    <span>Upload Photo</span>
+                    <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="removePhotoOnly()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition">
+                    Remove Photo
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                  <div>
+                    <label class="text-[11px] text-slate-500 block">Zoom: <span id="zoom-val">100%</span></label>
+                    <input type="range" id="photo-zoom" min="80" max="180" value="100" oninput="updatePhotoTransform()" class="w-full accent-[#0d2b4e]" />
+                  </div>
+                  <div>
+                    <label class="text-[11px] text-slate-500 block">Vertical Pos</label>
+                    <input type="range" id="photo-y" min="-40" max="40" value="0" oninput="updatePhotoTransform()" class="w-full accent-[#0d2b4e]" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Full Name</label>
+            <input type="text" id="inp-name" placeholder="Enter full name" oninput="syncFromInputs()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+          </div>
+
+          <!-- Individual Contact Fields with Remove/Toggle -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <div class="flex-1">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Phone Number</label>
+                <input type="text" id="inp-phone" placeholder="+91 XXXXX XXXXX" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+              </div>
+              <button type="button" id="btn-tog-phone" onclick="toggleField('showPhone')" class="mt-4 px-2 py-1.5 rounded-lg text-xs font-bold border transition" title="Show/Remove Phone from Resume">×</button>
+            </div>
+
+            <div id="wrap-inp-email" class="hidden flex items-center gap-2">
+              <div class="flex-1">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Email ID</label>
+                <input type="text" id="inp-email" placeholder="email@example.com" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+              </div>
+              <button type="button" id="btn-tog-email" onclick="toggleField('showEmail')" class="mt-4 px-2 py-1.5 rounded-lg text-xs font-bold border transition" title="Remove Email from Resume">×</button>
+            </div>
+
+            <div id="wrap-inp-address" class="hidden flex items-start gap-2">
+              <div class="flex-1">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Full Address</label>
+                <textarea id="inp-address" rows="2" placeholder="Street, Locality, City, State - PIN" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none"></textarea>
+              </div>
+              <button type="button" id="btn-tog-address" onclick="toggleField('showAddress')" class="mt-5 px-2 py-1.5 rounded-lg text-xs font-bold border transition" title="Remove Address from Resume">×</button>
+            </div>
+
+            <!-- Quick Add Buttons for Removed Contact Fields -->
+            <div id="contact-restore-btns" class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" id="btn-add-email" onclick="toggleField('showEmail')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-[#0d2b4e] border border-slate-300 transition">
+                + Add Email
+              </button>
+              <button type="button" id="btn-add-address" onclick="toggleField('showAddress')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-[#0d2b4e] border border-slate-300 transition">
+                + Add Address
+              </button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 2. Career Objective -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>2. Career Objective</span>
+          <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+            <button type="button" onclick="toggleSection('objective', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium" title="Remove Entire Section">Remove</button>
+            <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </div>
+        </summary>
+        <div class="p-3.5 space-y-2 text-sm">
+          <textarea id="inp-objective" rows="3" placeholder="Write your career objective here..." oninput="syncFromInputs()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs leading-relaxed focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none"></textarea>
+        </div>
+      </details>
+
+      <!-- 3. Work Experience -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>3. Work Experience</span>
+          <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+            <button type="button" onclick="toggleSection('experience', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium" title="Remove Entire Section">Remove</button>
+            <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </div>
+        </summary>
+        <div class="p-3.5 space-y-3 text-sm">
+          <div class="flex items-center gap-2">
+            <div class="flex-1">
+              <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Banner Right Text (Optional)</label>
+              <input type="text" id="inp-exp-right" placeholder="e.g. (8+ Years)" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+            </div>
+            <button type="button" onclick="clearExpRight()" class="mt-4 px-2 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100" title="Clear Right Text">×</button>
+          </div>
+
+          <div id="exp-editor-list" class="space-y-3"></div>
+
+          <button type="button" onclick="addExperience()" class="w-full py-2 border-2 border-dashed border-slate-300 hover:border-[#0d2b4e] text-[#0d2b4e] font-semibold text-xs rounded-lg transition">
+            + Add Another Job Experience
+          </button>
+        </div>
+      </details>
+
+      <!-- 4. Educational Qualification -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>4. Educational Qualification</span>
+          <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+            <button type="button" onclick="toggleSection('education', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium" title="Remove Entire Section">Remove</button>
+            <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </div>
+        </summary>
+        <div class="p-3.5 space-y-2.5 text-sm">
+          <div id="edu-editor-list" class="space-y-2"></div>
+          <button type="button" onclick="addEducation()" class="w-full py-2 border-2 border-dashed border-slate-300 hover:border-[#0d2b4e] text-[#0d2b4e] font-semibold text-xs rounded-lg transition">
+            + Add Qualification
+          </button>
+        </div>
+      </details>
+
+      <!-- 5. Skills -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>5. Skills</span>
+          <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+            <button type="button" onclick="toggleSection('skills', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium" title="Remove Entire Section">Remove</button>
+            <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </div>
+        </summary>
+        <div class="p-3.5 space-y-2 text-sm">
+          <div id="skills-editor-list" class="space-y-1.5"></div>
+          <button type="button" onclick="addSkill()" class="w-full py-1.5 border-2 border-dashed border-slate-300 hover:border-[#0d2b4e] text-[#0d2b4e] font-semibold text-xs rounded-lg transition">
+            + Add Skill
+          </button>
+        </div>
+      </details>
+
+      <!-- 6. Languages & Personal Details -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>6. Languages & Personal Details</span>
+          <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+        </summary>
+        <div class="p-3.5 space-y-4 text-sm">
+          <!-- Languages Sub-block -->
+          <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-[#0d2b4e]">Languages Known</label>
+              <button type="button" onclick="toggleSection('languages', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium">Remove Section</button>
+            </div>
+            <div id="languages-editor-list" class="space-y-1.5"></div>
+            <button type="button" onclick="addLanguage()" class="w-full py-1.5 border-2 border-dashed border-slate-300 hover:border-[#0d2b4e] text-[#0d2b4e] font-semibold text-xs rounded-lg transition">
+              + Add Language
+            </button>
+          </div>
+
+          <!-- Personal Details Sub-block -->
+          <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-[#0d2b4e]">Personal Details Rows</label>
+              <button type="button" onclick="toggleSection('personal', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium">Remove Section</button>
+            </div>
+            <div id="personal-editor-list" class="space-y-1.5"></div>
+            <button type="button" onclick="addPersonalRow()" class="w-full py-1.5 border-2 border-dashed border-slate-300 hover:border-[#0d2b4e] text-[#0d2b4e] font-semibold text-xs rounded-lg transition">
+              + Add Personal Detail Row
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 7. Declaration & Signature -->
+      <details open class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 bg-slate-100/80 hover:bg-slate-100 font-semibold text-xs sm:text-sm text-[#0d2b4e] flex items-center justify-between select-none">
+          <span>7. Declaration & Signature</span>
+          <div class="flex items-center gap-2" onclick="event.stopPropagation()">
+            <button type="button" onclick="toggleSection('declaration', false)" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium" title="Remove Entire Section">Remove</button>
+            <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </div>
+        </summary>
+        <div class="p-3.5 space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Declaration Text</label>
+            <textarea id="inp-declaration" rows="2" placeholder="Write declaration statement..." oninput="syncFromInputs()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center gap-1">
+              <div class="flex-1">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Place</label>
+                <input type="text" id="inp-place" placeholder="City, State" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+              </div>
+              <button type="button" id="btn-tog-place" onclick="toggleField('showPlace')" class="mt-4 px-2 py-1.5 rounded-lg text-xs font-bold border transition" title="Show/Remove Place">×</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <div class="flex-1">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Date</label>
+                <input type="text" id="inp-date" placeholder="DD/MM/YYYY" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+              </div>
+              <button type="button" id="btn-tog-date" onclick="toggleField('showDate')" class="mt-4 px-2 py-1.5 rounded-lg text-xs font-bold border transition" title="Show/Remove Date">×</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex-1">
+              <label class="block text-[11px] font-medium text-slate-600 mb-0.5">Signature Text (Cursive Style)</label>
+              <input type="text" id="inp-signature" placeholder="Enter name for signature" oninput="syncFromInputs()" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-[#0d2b4e] focus:outline-none" />
+            </div>
+            <button type="button" id="btn-tog-signature" onclick="toggleField('showSignature')" class="mt-4 px-2 py-1.5 rounded-lg text-xs font-bold border transition" title="Show/Remove Signature">×</button>
+          </div>
+        </div>
+      </details>
+
+    </section>
+
+    <!-- RIGHT PANEL: Always-Visible Live A4 Sheet Preview -->
+    <section id="preview-panel" class="preview-wrapper flex-1 bg-slate-200/80 overflow-y-auto overflow-x-auto">
+      <div class="preview-stage">
+
+        <!-- ACTUAL A4 SHEET (210mm x 297mm) -->
+        <div id="a4-canvas" class="a4-sheet">
+
+          <!-- Top-Right Botanical Dark Navy Leaf Branch SVG -->
+          <svg class="absolute top-0 right-0 w-[135px] h-[175px] pointer-events-none" viewBox="0 0 160 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Main curved stem -->
+            <path d="M135 205 C148 160, 142 95, 78 26" stroke="#18385c" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- Leaves along stem -->
+            <!-- Top tip leaf -->
+            <path d="M78 26 C62 18, 52 10, 48 2 C62 4, 73 13, 78 26 Z" fill="#18385c"/>
+            <!-- Left side leaves -->
+            <path d="M95 45 C76 42, 61 36, 50 26 C66 25, 82 32, 95 45 Z" fill="#18385c"/>
+            <path d="M114 72 C93 70, 77 65, 65 55 C82 53, 100 60, 114 72 Z" fill="#18385c"/>
+            <path d="M128 103 C106 102, 90 98, 77 88 C95 85, 113 91, 128 103 Z" fill="#18385c"/>
+            <path d="M137 136 C116 136, 100 133, 88 124 C105 120, 123 125, 137 136 Z" fill="#18385c"/>
+            <path d="M140 168 C122 169, 108 167, 98 159 C113 155, 128 159, 140 168 Z" fill="#18385c"/>
+            <!-- Right side leaves -->
+            <path d="M93 43 C97 25, 104 12, 114 3 C114 18, 106 32, 93 43 Z" fill="#18385c"/>
+            <path d="M113 70 C118 51, 127 38, 139 29 C137 45, 128 59, 113 70 Z" fill="#18385c"/>
+            <path d="M128 101 C134 83, 144 71, 156 63 C153 78, 143 91, 128 101 Z" fill="#18385c"/>
+            <path d="M137 134 C143 118, 151 108, 160 101 C158 115, 149 126, 137 134 Z" fill="#18385c"/>
+          </svg>
+
+          <!-- TOP HEADER SECTION -->
+          <div class="flex items-start gap-6 pt-1 pb-2">
+            <!-- Portrait Photo Box -->
+            <div id="pv-photo-box" class="w-[142px] h-[172px] border-[1.5px] border-[#0d2b4e] rounded-[6px] overflow-hidden bg-white shrink-0 relative shadow-xs">
+              <img id="pv-photo" src="" alt="Candidate Photo" class="w-full h-full object-cover transition-transform duration-150" />
+            </div>
+
+            <!-- Name & Contact Info -->
+            <div class="flex-1 pt-2 pr-14">
+              <h1 id="pv-name" class="text-[33px] font-bold text-[#0d2b4e] leading-tight tracking-tight min-h-[40px]"></h1>
+              <div class="w-full h-[1.5px] bg-[#0d2b4e] my-2.5"></div>
+
+              <div class="space-y-2 text-[13.5px] text-[#111827]">
+                <!-- Phone -->
+                <div id="pv-row-phone" class="flex items-center gap-3">
+                  <svg class="w-4 h-4 text-[#0d2b4e] shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.24 1.01l-2.21 2.2z"/>
+                  </svg>
+                  <span id="pv-phone"></span>
+                </div>
+
+                <!-- Email -->
+                <div id="pv-row-email" class="flex items-center gap-3">
+                  <svg class="w-4 h-4 text-[#0d2b4e] shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                  </svg>
+                  <span id="pv-email"></span>
+                </div>
+
+                <!-- Location -->
+                <div id="pv-row-address" class="flex items-start gap-3">
+                  <svg class="w-4 h-4 text-[#0d2b4e] shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+                  </svg>
+                  <span id="pv-address" class="leading-snug"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thin Divider under Header -->
+          <div class="w-full h-[1px] bg-slate-300 my-1"></div>
+
+          <!-- CAREER OBJECTIVE -->
+          <div id="pv-sec-objective">
+            <div class="resume-banner">
+              <div class="resume-banner-left">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+                  <path d="M18.5 5.5L13 11" stroke-linecap="round"/>
+                </svg>
+                <span>Career Objective</span>
+              </div>
+            </div>
+            <p id="pv-objective" class="text-[11.8px] leading-[1.42] text-[#111827] px-1 min-h-[18px]"></p>
+          </div>
+
+                <!-- Email -->
+                <div id="pv-row-email" class="hidden flex items-center gap-3">
+                  <svg class="w-4 h-4 text-[#0d2b4e] shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                  </svg>
+                  <span id="pv-email"></span>
+                </div>
+
+                <!-- Location -->
+                <div id="pv-row-address" class="hidden flex items-start gap-3">
+                  <svg class="w-4 h-4 text-[#0d2b4e] shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+                  </svg>
+                  <span id="pv-address" class="leading-snug"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thin Divider under Header -->
+          <div class="w-full h-[1px] bg-slate-300 my-1"></div>
+
+          <!-- CAREER OBJECTIVE -->
+          <div id="pv-sec-objective">
+            <div class="resume-banner">
+              <div class="resume-banner-left">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+                  <path d="M18.5 5.5L13 11" stroke-linecap="round"/>
+                </svg>
+                <span>Career Objective</span>
+              </div>
+            </div>
+            <p id="pv-objective" class="text-[11.8px] leading-[1.42] text-[#111827] px-1 min-h-[18px]"></p>
+          </div>
+
+          <!-- WORK EXPERIENCE -->
+          <div id="pv-sec-experience">
+            <div class="resume-banner">
+              <div class="resume-banner-left">
+                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 0h-4V4h4v2z"/>
+                </svg>
+                <span>Work Experience</span>
+              </div>
+              <span id="pv-exp-right" class="text-[12px] font-semibold"></span>
+            </div>
+
+            <div id="pv-experience-container" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- MIDDLE 2-COLUMN GRID: EDUCATIONAL QUALIFICATION & SKILLS -->
+          <div id="pv-row-edu-skills" class="grid grid-cols-12 gap-3.5 items-start">
+            <!-- Left Col: Educational Qualification (5 cols ~ 42%) -->
+            <div id="pv-sec-education" class="col-span-5">
+              <div class="resume-banner">
+                <div class="resume-banner-left">
+                  <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/>
+                  </svg>
+                  <span>Educational Qualification</span>
+                </div>
+              </div>
+              <ul id="pv-edu-list" class="resume-list">
+                <!-- Populated dynamically -->
+              </ul>
+            </div>
+
+            <!-- Right Col: Skills (7 cols ~ 58%) -->
+            <div id="pv-sec-skills" class="col-span-7">
+              <div class="resume-banner">
+                <div class="resume-banner-left">
+                  <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                  </svg>
+                  <span>Skills</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-x-2">
+                <ul id="pv-skills-col1" class="resume-list"></ul>
+                <ul id="pv-skills-col2" class="resume-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOWER 2-COLUMN GRID: LANGUAGES KNOWN & PERSONAL DETAILS -->
+          <div id="pv-row-lang-personal" class="grid grid-cols-12 gap-3.5 items-stretch">
+            <!-- Left Col: Languages Known -->
+            <div id="pv-sec-languages" class="col-span-5">
+              <div class="resume-banner">
+                <div class="resume-banner-left">
+                  <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"/>
+                    <ellipse cx="12" cy="12" rx="4" ry="9"/>
+                    <path d="M3.5 9h17M3.5 15h17"/>
+                  </svg>
+                  <span>Languages Known</span>
+                </div>
+              </div>
+              <ul id="pv-languages-list" class="resume-list">
+                <!-- Populated dynamically -->
+              </ul>
+            </div>
+
+            <!-- Right Col: Personal Details (with subtle vertical divider line on left) -->
+            <div id="pv-sec-personal" class="col-span-7 border-l border-slate-300 pl-3.5">
+              <div class="resume-banner">
+                <div class="resume-banner-left">
+                  <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                  </svg>
+                  <span>Personal Details</span>
+                </div>
+              </div>
+              <table class="w-full text-[11.4px] leading-[1.35] text-[#111827] ml-1">
+                <tbody id="pv-personal-tbody">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- BOTTOM DECLARATION SECTION -->
+          <div id="pv-sec-declaration">
+            <div class="resume-banner">
+              <div class="resume-banner-left">
+                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+                <span>Declaration</span>
+              </div>
+            </div>
+
+            <p id="pv-declaration" class="text-[11.4px] text-[#111827] px-1 mb-2.5">
+              I hereby declare that all the information provided above is true and correct to the best of my knowledge and belief.
+            <p id="pv-declaration" class="text-[11.4px] text-[#111827] px-1 mb-2.5 min-h-[16px]"></p>
+
+            <div class="flex items-end justify-between px-1 pt-1">
+              <div class="text-[11.5px] leading-[1.55] text-[#111827]">
+                <div id="pv-row-place">Place: <span id="pv-place"></span></div>
+                <div id="pv-row-date">Date: <span id="pv-date">___________________</span></div>
+              </div>
+
+              <div id="pv-row-signature" class="text-center pr-2">
+                <div id="pv-signature" class="signature-font min-h-[26px]"></div>
+                <div class="text-[11.5px] text-[#111827] mt-0.5">(Signature)</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Clean SVG Portrait Silhouette Placeholder (Data URI so it works 100% offline & in html2canvas)
+    const DEFAULT_AVATAR_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+        <rect width="200" height="240" fill="#f8fafc"/>
+        <circle cx="100" cy="86" r="34" fill="#e2e8f0"/>
+        <path d="M40 220 C40 168, 160 168, 160 220 Z" fill="#e2e8f0"/>
+        <text x="100" y="232" font-family="sans-serif" font-size="11" fill="#94a3b8" text-anchor="middle">Photo</text>
+      </svg>
+    `);
+
+    const SECTION_LABELS = {
+      objective: "Career Objective",
+      experience: "Work Experience",
+      education: "Educational Qualification",
+      skills: "Skills",
+      languages: "Languages Known",
+      personal: "Personal Details",
+      declaration: "Declaration"
+    };
+
+    // Completely Blank Default State (Email & Address removed by default)
+    function createBlankState() {
+      return {
+        visibility: {
+          showPhoto: true,
+          showPhone: true,
+          showEmail: false,
+          showAddress: false,
+          showPlace: true,
+          showDate: true,
+          showSignature: true,
+          sections: {
+            objective: true,
+            experience: true,
+            education: true,
+            skills: true,
+            languages: true,
+            personal: true,
+            declaration: true
+          }
+        },
+        photo: DEFAULT_AVATAR_SVG,
+        photoZoom: 100,
+        photoY: 0,
+        name: "",
+        phone: "",
+        email: "",
+        address: "",
+        objective: "",
+        expRightText: "",
+        experiences: [
+          {
+            title: "",
+            bullets: [""]
+          }
+        ],
+        education: [
+          { title: "", sub: "" }
+        ],
+        skills: [""],
+        languages: [""],
+        personalDetails: [
+          { label: "Name", value: "" },
+          { label: "Date of Birth", value: "" },
+          { label: "Gender", value: "" },
+          { label: "Nationality", value: "" },
+          { label: "Marital Status", value: "" }
+        ],
+        declaration: "",
+        place: "",
+        date: "",
+        signature: ""
+      };
+    }
+
+    let state = createBlankState();
+    let zoomFitMode = true;
+
+    // Initialize app cleanly with blank state (or current session draft if saved)
+    function initApp() {
+      try {
+        const saved = localStorage.getItem("biodata_builder_blank_v2");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = Object.assign({}, createBlankState(), parsed);
+          if (!state.visibility) state.visibility = createBlankState().visibility;
+          if (!state.visibility.sections) state.visibility.sections = createBlankState().visibility.sections;
+        }
+      } catch (e) {
+        console.warn("Could not read localStorage", e);
+      }
+      populateFormInputs();
+      renderAll();
+      adjustPreviewScale();
+      window.addEventListener("resize", adjustPreviewScale);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("biodata_builder_blank_v2", JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors for large photos
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      const text = document.getElementById("toast-msg");
+      text.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 2600);
+    }
+
+    // Populate Left Form Inputs from State
+    function populateFormInputs() {
+      document.getElementById("inp-name").value = state.name || "";
+      document.getElementById("inp-phone").value = state.phone || "";
+      document.getElementById("inp-email").value = state.email || "";
+      document.getElementById("inp-address").value = state.address || "";
+      document.getElementById("inp-objective").value = state.objective || "";
+      document.getElementById("inp-exp-right").value = state.expRightText || "";
+      document.getElementById("inp-declaration").value = state.declaration || "";
+      document.getElementById("inp-place").value = state.place || "";
+      document.getElementById("inp-date").value = state.date || "";
+      document.getElementById("inp-signature").value = state.signature || "";
+
+      document.getElementById("chk-showPhoto").checked = state.visibility.showPhoto !== false;
+      document.getElementById("photo-zoom").value = state.photoZoom || 100;
+      document.getElementById("photo-y").value = state.photoY || 0;
+      document.getElementById("thumb-preview").src = state.photo || DEFAULT_AVATAR_SVG;
+
+      updateFieldToggleButtons();
+      renderHiddenSectionsBar();
+      renderExperienceEditors();
+      renderEducationEditors();
+      renderSkillsEditors();
+      renderLanguagesEditors();
+      renderPersonalEditors();
+    }
+
+    // Toggle Individual Fields (Phone, Email, Address, Place, Date, Signature)
+    function toggleField(key) {
+      state.visibility[key] = !state.visibility[key];
+      updateFieldToggleButtons();
+      renderPreview();
+      saveState();
+      showToast(state.visibility[key] ? "Field restored" : "Field removed from resume");
+    }
+
+    function toggleVisibility(key, isChecked) {
+      state.visibility[key] = isChecked;
+      document.getElementById("photo-controls-body").style.opacity = isChecked ? "1" : "0.45";
+      renderPreview();
+      saveState();
+    }
+
+    function updateFieldToggleButtons() {
+      // Handle Email & Address collapsible inputs + quick restore buttons
+      const showEmail = state.visibility.showEmail === true;
+      const showAddress = state.visibility.showAddress === true;
+
+      const wrapEmail = document.getElementById("wrap-inp-email");
+      const wrapAddress = document.getElementById("wrap-inp-address");
+      const btnAddEmail = document.getElementById("btn-add-email");
+      const btnAddAddress = document.getElementById("btn-add-address");
+      const restoreBar = document.getElementById("contact-restore-btns");
+
+      if (wrapEmail) wrapEmail.classList.toggle("hidden", !showEmail);
+      if (wrapAddress) wrapAddress.classList.toggle("hidden", !showAddress);
+      if (btnAddEmail) btnAddEmail.classList.toggle("hidden", showEmail);
+      if (btnAddAddress) btnAddAddress.classList.toggle("hidden", showAddress);
+      if (restoreBar) restoreBar.classList.toggle("hidden", showEmail && showAddress);
+
+      const map = [
+        { key: "showPhone", btn: "btn-tog-phone", inp: "inp-phone" },
+        { key: "showEmail", btn: "btn-tog-email", inp: "inp-email" },
+        { key: "showAddress", btn: "btn-tog-address", inp: "inp-address" },
+        { key: "showPlace", btn: "btn-tog-place", inp: "inp-place" },
+        { key: "showDate", btn: "btn-tog-date", inp: "inp-date" },
+        { key: "showSignature", btn: "btn-tog-signature", inp: "inp-signature" }
+      ];
+      map.forEach(item => {
+        const active = state.visibility[item.key] !== false;
+        const btn = document.getElementById(item.btn);
+        const inp = document.getElementById(item.inp);
+        if (btn) {
+          btn.textContent = active ? "×" : "+";
+          btn.className = active
+            ? "mt-4 px-2 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition"
+            : "mt-4 px-2 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition";
+        }
+        if (inp) {
+          inp.style.opacity = active ? "1" : "0.45";
+        }
+      });
+    }
+
+    // Remove / Restore Whole Sections
+    function toggleSection(secKey, visible) {
+      state.visibility.sections[secKey] = visible;
+      renderHiddenSectionsBar();
+      renderPreview();
+      saveState();
+      showToast(visible ? `${SECTION_LABELS[secKey]} restored` : `${SECTION_LABELS[secKey]} removed`);
+    }
+
+    function restoreAllSections() {
+      Object.keys(state.visibility.sections).forEach(k => {
+        state.visibility.sections[k] = true;
+      });
+      renderHiddenSectionsBar();
+      renderPreview();
+      saveState();
+      showToast("All sections restored!");
+    }
+
+    function renderHiddenSectionsBar() {
+      const bar = document.getElementById("hidden-sections-bar");
+      const pills = document.getElementById("hidden-pills-container");
+      const hiddenKeys = Object.keys(SECTION_LABELS).filter(k => state.visibility.sections[k] === false);
+
+      if (hiddenKeys.length === 0) {
+        bar.classList.add("hidden");
+        pills.innerHTML = "";
+        return;
+      }
+
+      bar.classList.remove("hidden");
+      pills.innerHTML = hiddenKeys.map(k => `
+        <button type="button" onclick="toggleSection('${k}', true)"
+          class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 flex items-center gap-1 shadow-2xs">
+          <span>+ ${SECTION_LABELS[k]}</span>
+        </button>
+      `).join("");
+    }
+
+    // Render Experience Cards with Individual Bullet Remove Buttons
+    function renderExperienceEditors() {
+      const container = document.getElementById("exp-editor-list");
+      container.innerHTML = "";
+      state.experiences.forEach((exp, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-white p-3 rounded-lg border border-slate-200 space-y-2 relative";
+
+        const bulletsHtml = exp.bullets.map((b, bIdx) => `
+          <div class="flex items-center gap-1.5">
+            <input type="text" value="${escapeAttr(b)}" placeholder="Bullet point..."
+              oninput="updateSingleExpBullet(${idx}, ${bIdx}, this.value)"
+              class="flex-1 px-2 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-[#0d2b4e] focus:outline-none" />
+            <button type="button" onclick="removeExpBullet(${idx}, ${bIdx})" class="px-1.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded" title="Remove Bullet">×</button>
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-[#0d2b4e]">Job #${idx + 1}</span>
+            <button type="button" onclick="removeExperience(${idx})" class="text-[11px] px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-medium">Remove Job</button>
+          </div>
+          <input type="text" value="${escapeAttr(exp.title)}" placeholder="Role & Duration e.g. Office Assistant (2021 - 2022)"
+            oninput="updateExpTitle(${idx}, this.value)"
+            class="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs font-medium focus:ring-1 focus:ring-[#0d2b4e] focus:outline-none" />
+          <div class="space-y-1.5 pt-1">
+            <label class="text-[11px] text-slate-500 block">Bullet Points:</label>
+            ${bulletsHtml}
+            <button type="button" onclick="addExpBullet(${idx})" class="text-[11px] font-semibold text-[#0d2b4e] hover:underline pt-0.5">+ Add Bullet Point</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateExpTitle(idx, val) {
+      state.experiences[idx].title = val;
+      renderPreview();
+      saveState();
+    }
+
+    function updateSingleExpBullet(expIdx, bIdx, val) {
+      state.experiences[expIdx].bullets[bIdx] = val;
+      renderPreview();
+      saveState();
+    }
+
+    function addExpBullet(expIdx) {
+      state.experiences[expIdx].bullets.push("");
+      renderExperienceEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function removeExpBullet(expIdx, bIdx) {
+      state.experiences[expIdx].bullets.splice(bIdx, 1);
+      renderExperienceEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function clearExpRight() {
+      state.expRightText = "";
+      document.getElementById("inp-exp-right").value = "";
+      renderPreview();
+      saveState();
+    }
+
+    function addExperience() {
+      state.experiences.push({
+        title: "",
+        bullets: [""]
+      });
+      renderExperienceEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function removeExperience(idx) {
+      state.experiences.splice(idx, 1);
+      renderExperienceEditors();
+      renderPreview();
+      saveState();
+    }
+
+    // Render Education Editors
+    function renderEducationEditors() {
+      const container = document.getElementById("edu-editor-list");
+      container.innerHTML = "";
+      state.education.forEach((edu, idx) => {
+        const row = document.createElement("div");
+        row.className = "bg-white p-2.5 rounded-lg border border-slate-200 space-y-1.5";
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="text" value="${escapeAttr(edu.title)}" placeholder="Degree / Diploma"
+              oninput="updateEdu(${idx}, 'title', this.value)"
+              class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded text-xs font-medium" />
+            <button type="button" onclick="removeEducation(${idx})" class="px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded" title="Remove Qualification">×</button>
+          </div>
+          <input type="text" value="${escapeAttr(edu.sub || '')}" placeholder="Optional sub-line (e.g. Major: Assamese)"
+            oninput="updateEdu(${idx}, 'sub', this.value)"
+            class="w-full px-2.5 py-1 border border-slate-200 rounded text-xs text-slate-600" />
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateEdu(idx, field, val) {
+      state.education[idx][field] = val;
+      renderPreview();
+      saveState();
+    }
+
+    function addEducation() {
+      state.education.push({ title: "", sub: "" });
+      renderEducationEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function removeEducation(idx) {
+      state.education.splice(idx, 1);
+      renderEducationEditors();
+      renderPreview();
+      saveState();
+    }
+
+    // Render Individual Skills Editors with Remove Buttons
+    function renderSkillsEditors() {
+      const container = document.getElementById("skills-editor-list");
+      container.innerHTML = "";
+      state.skills.forEach((skill, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1.5";
+        row.innerHTML = `
+          <input type="text" value="${escapeAttr(skill)}" placeholder="Skill name"
+            oninput="updateSkill(${idx}, this.value)"
+            class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-xs" />
+          <button type="button" onclick="removeSkill(${idx})" class="px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded" title="Remove Skill">×</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateSkill(idx, val) {
+      state.skills[idx] = val;
+      renderPreview();
+      saveState();
+    }
+
+    function addSkill() {
+      state.skills.push("");
+      renderSkillsEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function removeSkill(idx) {
+      state.skills.splice(idx, 1);
+      renderSkillsEditors();
+      renderPreview();
+      saveState();
+    }
+
+    // Render Individual Languages Editors with Remove Buttons
+    function renderLanguagesEditors() {
+      const container = document.getElementById("languages-editor-list");
+      container.innerHTML = "";
+      state.languages.forEach((lang, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1.5";
+        row.innerHTML = `
+          <input type="text" value="${escapeAttr(lang)}" placeholder="Language"
+            oninput="updateLanguage(${idx}, this.value)"
+            class="flex-1 px-2.5 py-1 bg-slate-50 border border-slate-300 rounded text-xs" />
+          <button type="button" onclick="removeLanguage(${idx})" class="px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded" title="Remove Language">×</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updateLanguage(idx, val) {
+      state.languages[idx] = val;
+      renderPreview();
+      saveState();
+    }
+
+    function addLanguage() {
+      state.languages.push("");
+      renderLanguagesEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function removeLanguage(idx) {
+      state.languages.splice(idx, 1);
+      renderLanguagesEditors();
+      renderPreview();
+      saveState();
+    }
+
+    // Render Personal Details Editors
+    function renderPersonalEditors() {
+      const container = document.getElementById("personal-editor-list");
+      container.innerHTML = "";
+      state.personalDetails.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1.5";
+        row.innerHTML = `
+          <input type="text" value="${escapeAttr(item.label)}" placeholder="Label"
+            oninput="updatePersonal(${idx}, 'label', this.value)"
+            class="w-2/5 px-2 py-1 bg-slate-50 border border-slate-300 rounded text-xs font-medium" />
+          <input type="text" value="${escapeAttr(item.value)}" placeholder="Value"
+            oninput="updatePersonal(${idx}, 'value', this.value)"
+            class="flex-1 px-2 py-1 bg-slate-50 border border-slate-300 rounded text-xs" />
+          <button type="button" onclick="removePersonalRow(${idx})" class="px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded" title="Remove Row">×</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function updatePersonal(idx, field, val) {
+      state.personalDetails[idx][field] = val;
+      renderPreview();
+      saveState();
+    }
+
+    function addPersonalRow() {
+      state.personalDetails.push({ label: "", value: "" });
+      renderPersonalEditors();
+      renderPreview();
+      saveState();
+    }
+
+    function removePersonalRow(idx) {
+      state.personalDetails.splice(idx, 1);
+      renderPersonalEditors();
+      renderPreview();
+      saveState();
+    }
+
+    // Sync standard inputs to state
+    function syncFromInputs() {
+      state.name = document.getElementById("inp-name").value;
+      state.phone = document.getElementById("inp-phone").value;
+      state.email = document.getElementById("inp-email").value;
+      state.address = document.getElementById("inp-address").value;
+      state.objective = document.getElementById("inp-objective").value;
+      state.expRightText = document.getElementById("inp-exp-right").value;
+      state.declaration = document.getElementById("inp-declaration").value;
+      state.place = document.getElementById("inp-place").value;
+      state.date = document.getElementById("inp-date").value;
+      state.signature = document.getElementById("inp-signature").value;
+
+      renderPreview();
+      saveState();
+    }
+
+    // Photo Upload, Remove & Transform Handlers
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.photo = e.target.result;
+        state.visibility.showPhoto = true;
+        document.getElementById("chk-showPhoto").checked = true;
+        document.getElementById("thumb-preview").src = state.photo;
+        renderPreview();
+        saveState();
+        showToast("Photo uploaded!");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePhotoOnly() {
+      state.photo = DEFAULT_AVATAR_SVG;
+      state.photoZoom = 100;
+      state.photoY = 0;
+      document.getElementById("photo-zoom").value = 100;
+      document.getElementById("photo-y").value = 0;
+      document.getElementById("zoom-val").textContent = "100%";
+      document.getElementById("thumb-preview").src = DEFAULT_AVATAR_SVG;
+      renderPreview();
+      saveState();
+      showToast("Photo cleared!");
+    }
+
+    function updatePhotoTransform() {
+      state.photoZoom = parseInt(document.getElementById("photo-zoom").value, 10);
+      state.photoY = parseInt(document.getElementById("photo-y").value, 10);
+      document.getElementById("zoom-val").textContent = state.photoZoom + "%";
+      applyPhotoStyles();
+      saveState();
+    }
+
+    function applyPhotoStyles() {
+      const img = document.getElementById("pv-photo");
+      const scale = (state.photoZoom || 100) / 100;
+      const translateY = state.photoY || 0;
+      img.style.transform = `scale(${scale}) translateY(${translateY}px)`;
+    }
+
+    // Render Live A4 Preview
+    function renderPreview() {
+      const vis = state.visibility;
+      const secs = vis.sections;
+
+      // Photo Box Visibility
+      const photoBox = document.getElementById("pv-photo-box");
+      photoBox.style.display = vis.showPhoto !== false ? "block" : "none";
+
+      const pvPhoto = document.getElementById("pv-photo");
+      pvPhoto.src = state.photo || DEFAULT_AVATAR_SVG;
+      applyPhotoStyles();
+
+      const nameEl = document.getElementById("pv-name");
+      if (state.name && state.name.trim() !== "") {
+        nameEl.textContent = state.name;
+        nameEl.classList.remove("text-slate-300");
+        nameEl.classList.add("text-[#0d2b4e]");
+      } else {
+        nameEl.textContent = "Your Name";
+        nameEl.classList.remove("text-[#0d2b4e]");
+        nameEl.classList.add("text-slate-300");
+      }
+
+      // Contact Rows Visibility
+      document.getElementById("pv-row-phone").style.display = vis.showPhone !== false ? "flex" : "none";
+      document.getElementById("pv-phone").textContent = state.phone || "";
+
+      const rowEmail = document.getElementById("pv-row-email");
+      rowEmail.classList.toggle("hidden", vis.showEmail !== true);
+      rowEmail.style.display = vis.showEmail === true ? "flex" : "none";
+      document.getElementById("pv-email").textContent = state.email || "";
+
+      const rowAddr = document.getElementById("pv-row-address");
+      rowAddr.classList.toggle("hidden", vis.showAddress !== true);
+      rowAddr.style.display = vis.showAddress === true ? "flex" : "none";
+      const addrEl = document.getElementById("pv-address");
+      addrEl.innerHTML = escapeHtml(state.address || "").replace(/\n/g, "<br>");
+
+      // Career Objective Section
+      document.getElementById("pv-sec-objective").style.display = secs.objective !== false ? "block" : "none";
+      document.getElementById("pv-objective").textContent = state.objective || "";
+
+      // Work Experience Section
+      document.getElementById("pv-sec-experience").style.display = secs.experience !== false ? "block" : "none";
+      document.getElementById("pv-exp-right").textContent = state.expRightText || "";
+
+      const expContainer = document.getElementById("pv-experience-container");
+      expContainer.innerHTML = "";
+      state.experiences.forEach((exp, idx) => {
+        const hasTitle = exp.title && exp.title.trim() !== "";
+        const validBullets = exp.bullets.filter(b => b.trim() !== "");
+        if (!hasTitle && validBullets.length === 0) return;
+
+        const block = document.createElement("div");
+        const bulletsHtml = validBullets.map(b => `<li>${escapeHtml(b)}</li>`).join("");
+        block.innerHTML = `
+          ${hasTitle ? `<div class="exp-subheader">${idx + 1}. ${escapeHtml(exp.title)}</div>` : ""}
+          ${bulletsHtml ? `<ul class="resume-list">${bulletsHtml}</ul>` : ""}
+        `;
+        expContainer.appendChild(block);
+      });
+
+      // Education & Skills Row
+      const showEdu = secs.education !== false;
+      const showSkills = secs.skills !== false;
+      const rowEduSkills = document.getElementById("pv-row-edu-skills");
+      const secEdu = document.getElementById("pv-sec-education");
+      const secSkills = document.getElementById("pv-sec-skills");
+
+      rowEduSkills.style.display = (!showEdu && !showSkills) ? "none" : "grid";
+      secEdu.style.display = showEdu ? "block" : "none";
+      secSkills.style.display = showSkills ? "block" : "none";
+      secEdu.className = showSkills ? "col-span-5" : "col-span-12";
+      secSkills.className = showEdu ? "col-span-7" : "col-span-12";
+
+      const eduList = document.getElementById("pv-edu-list");
+      const validEdu = state.education.filter(e => (e.title && e.title.trim() !== "") || (e.sub && e.sub.trim() !== ""));
+      eduList.innerHTML = validEdu.map(edu => {
+        const subLine = edu.sub ? `<div class="mt-0.5">${escapeHtml(edu.sub)}</div>` : "";
+        return `<li class="mb-1.5"><div>${escapeHtml(edu.title)}</div>${subLine}</li>`;
+      }).join("");
+
+      const validSkills = state.skills.filter(s => s.trim() !== "");
+      const mid = Math.ceil(validSkills.length / 2);
+      const col1 = validSkills.slice(0, mid);
+      const col2 = validSkills.slice(mid);
+      document.getElementById("pv-skills-col1").innerHTML = col1.map(s => `<li>${escapeHtml(s)}</li>`).join("");
+      document.getElementById("pv-skills-col2").innerHTML = col2.map(s => `<li>${escapeHtml(s)}</li>`).join("");
+
+      // Languages & Personal Details Row
+      const showLang = secs.languages !== false;
+      const showPers = secs.personal !== false;
+      const rowLangPers = document.getElementById("pv-row-lang-personal");
+      const secLang = document.getElementById("pv-sec-languages");
+      const secPers = document.getElementById("pv-sec-personal");
+
+      rowLangPers.style.display = (!showLang && !showPers) ? "none" : "grid";
+      secLang.style.display = showLang ? "block" : "none";
+      secPers.style.display = showPers ? "block" : "none";
+      secLang.className = showPers ? "col-span-5" : "col-span-12";
+      secPers.className = showLang ? "col-span-7 border-l border-slate-300 pl-3.5" : "col-span-12";
+
+      const validLangs = state.languages.filter(l => l.trim() !== "");
+      document.getElementById("pv-languages-list").innerHTML = validLangs.map(l => `<li>${escapeHtml(l)}</li>`).join("");
+
+      const tbody = document.getElementById("pv-personal-tbody");
+      const validPersonal = state.personalDetails.filter(p => (p.label && p.label.trim() !== "") || (p.value && p.value.trim() !== ""));
+      tbody.innerHTML = validPersonal.map(p => `
+        <tr>
+          <td class="w-[115px] py-[1px] font-normal align-top">${escapeHtml(p.label)}</td>
+          <td class="w-[14px] py-[1px] align-top">:</td>
+          <td class="py-[1px] align-top">${escapeHtml(p.value)}</td>
+        </tr>
+      `).join("");
+
+      // Declaration & Footer
+      document.getElementById("pv-sec-declaration").style.display = secs.declaration !== false ? "block" : "none";
+      document.getElementById("pv-declaration").textContent = state.declaration || "";
+
+      document.getElementById("pv-row-place").style.display = vis.showPlace !== false ? "block" : "none";
+      document.getElementById("pv-place").textContent = state.place || "";
+
+      document.getElementById("pv-row-date").style.display = vis.showDate !== false ? "block" : "none";
+      document.getElementById("pv-date").textContent = state.date ? state.date : "___________________";
+
+      document.getElementById("pv-row-signature").style.display = vis.showSignature !== false ? "block" : "none";
+      document.getElementById("pv-signature").textContent = state.signature || "";
+    }
+
+    function renderAll() {
+      renderPreview();
+    }
+
+    // Clear Form to Completely Blank State
+    function clearFormBlank() {
+      state = createBlankState();
+      populateFormInputs();
+      renderAll();
+      saveState();
+      showToast("All fields cleared to blank!");
+    }
+
+    // Toggle Fit-to-Width vs 100% Zoom
+    function toggleZoomMode() {
+      zoomFitMode = !zoomFitMode;
+      document.getElementById("zoom-btn-label").textContent = zoomFitMode ? "Zoom: Fit" : "Zoom: 100%";
+      adjustPreviewScale();
+    }
+
+    // Download High-Res PNG using html2canvas
+    async function downloadAsPNG() {
+      const btn = document.getElementById("btn-download-png");
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span>Generating...</span>`;
+
+      const stage = document.querySelector(".preview-stage");
+      const prevTransform = stage.style.transform;
+      const prevHeight = stage.style.height;
+      stage.style.transform = "none";
+      stage.style.height = "auto";
+
+      try {
+        const canvasEl = document.getElementById("a4-canvas");
+        const canvas = await html2canvas(canvasEl, {
+          scale: 2.5,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false
+        });
+
+        const link = document.createElement("a");
+        const safeName = (state.name || "Biodata").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+        link.download = `${safeName}_Biodata.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("PNG Image downloaded!");
+      } catch (err) {
+        console.error(err);
+        showToast("Please use Print / PDF button to save.");
+      } finally {
+        stage.style.transform = prevTransform;
+        stage.style.height = prevHeight;
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+    // Auto-scale A4 sheet alongside the editor so it always fits side-by-side cleanly
+    function adjustPreviewScale() {
+      const wrapper = document.getElementById("preview-panel");
+      const stage = document.querySelector(".preview-stage");
+      if (!wrapper || !stage) return;
+
+      const availableWidth = wrapper.clientWidth - 28;
+      const a4PixelWidth = 794; // 210mm at 96dpi
+      if (zoomFitMode && availableWidth < a4PixelWidth && availableWidth > 180) {
+        const scale = availableWidth / a4PixelWidth;
+        stage.style.transform = `scale(${scale})`;
+        stage.style.transformOrigin = "top center";
+        stage.style.height = `${1123 * scale + 32}px`;
+      } else {
+        stage.style.transform = "none";
+        stage.style.height = "auto";
+      }
+    }
+
+    // HTML Escape Helpers
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
